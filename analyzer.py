@@ -16,7 +16,6 @@ LOG_LINE = re.compile(
     re.IGNORECASE,
 )
 TEST_START = re.compile(r"^(?P<name>\S+)\s+started\b", re.IGNORECASE)
-# Uppercase status tokens distinguish test outcomes from diagnostics such as "assertion failed".
 TEST_FINISH = re.compile(r"^(?P<name>\S+)\s+(?P<status>PASSED|FAILED)$")
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
 
