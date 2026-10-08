@@ -1,0 +1,6 @@
+[2026-10-08 12:30:01] INFO TestLogin started
+[2026-10-08 12:30:02] INFO TestLogin PASSED
+[2026-10-08 12:30:03] INFO TestPayment started
+[2026-10-08 12:30:04] ERROR TestPayment FAILED
+[2026-10-08 12:30:04] ERROR Connection timeout
+[2026-10-08 12:30:05] WARNING Retrying connection
