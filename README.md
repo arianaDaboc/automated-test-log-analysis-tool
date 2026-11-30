@@ -1,9 +1,5 @@
 # Automated Test & Log Analysis Tool
 
-[![Tests](https://github.com/arianaDaboc/automated-test-log-analysis-tool/actions/workflows/tests.yml/badge.svg)](https://github.com/arianaDaboc/automated-test-log-analysis-tool/actions/workflows/tests.yml)
-![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
-![No runtime dependencies](https://img.shields.io/badge/runtime%20deps-none-brightgreen)
-
 `testlog` is a Python command-line tool that **runs test suites, parses their results and turns them into readable reports**, so failures are faster to find and two runs are easy to compare.
 
 ## Features
@@ -27,7 +23,7 @@ cd automated-test-log-analysis-tool
 python -m pip install .
 ```
 
-This installs the `testlog` command. Without installing, `python main.py ...` and `python -m testlog ...` work the same way from the project folder.
+Requires Python 3.10 or newer; there are no runtime dependencies. This installs the `testlog` command. Without installing, `python main.py ...` and `python -m testlog ...` work the same way from the project folder.
 
 ## Quick start
 
