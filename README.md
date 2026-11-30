@@ -2,6 +2,13 @@
 
 `testlog` is a Python command-line tool that **runs test suites, parses their results and turns them into readable reports**, so failures are faster to find and two runs are easy to compare.
 
+![testlog demo: running a pytest suite, comparing two runs and finding a flaky test from the saved history](docs/testlog-demo.gif)
+
+_A 70-second tour: run a pytest suite, see why a test failed, compare two runs, and find a flaky test from the saved history._
+
+<!-- Demo video: in the GitHub editor, drag testlog-demo.mp4 onto the empty line below. GitHub uploads it and the video plays right here in the README. -->
+
+
 ## Features
 
 - **Reads three kinds of input**, detected automatically:
