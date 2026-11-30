@@ -7,7 +7,7 @@ from .models import AnalysisResult, TestResult
 from .reports import print_summary, summary_dict, write_reports
 from .runner import run_command
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "AnalysisResult",
