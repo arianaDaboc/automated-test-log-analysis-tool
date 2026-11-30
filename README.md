@@ -58,7 +58,8 @@ Duration: 1.0s
 | `testlog analyze <path>` | Analyses one file (log, pytest output or JUnit XML) or a whole directory |
 | `testlog compare <before> <after>` | Compares two runs and lists which tests changed |
 | `testlog run [--output DIR] -- <command>` | Runs a command, saves its output and analyses the result |
-| `testlog flaky <run> <run> [...]` | Lists tests that passed in some runs and failed in others |
+| `testlog flaky [<run> <run> ...]` | Lists tests that passed in some runs and failed in others (from the saved history when no runs are given) |
+| `testlog history` | Shows saved runs and the slowest tests on average |
 
 Common options:
 
@@ -71,6 +72,9 @@ Common options:
 | `--input-format auto\|log\|pytest\|junit` | analyze, compare, flaky | Force an input type instead of detecting it |
 | `--fail-on-failures` | analyze | Exit with code 1 if any test failed |
 | `--fail-on-regression` | compare | Exit with code 1 if any test newly fails |
+| `--save-history` | analyze, run | Append the run to the history file (nothing is saved without it) |
+| `--history-file FILE` | analyze, run, flaky, history | History file to use (default `$TESTLOG_HISTORY` or `.testlog/history.jsonl`) |
+| `--last N` | flaky, history | Use only the last N saved runs (defaults: 20 for flaky, 10 for history) |
 | `--timeout SECONDS` | run | Stop the command after this long (exit code 124) |
 
 ### Run a test suite and analyse it
@@ -118,6 +122,36 @@ testlog flaky runs/monday runs/tuesday runs/wednesday
 Flaky tests across 3 runs (1):
   test_upload.py::test_large_file: PASSED FAILED PASSED
 ```
+
+### Keep a history of runs
+
+Add `--save-history` to `analyze` or `run` and each run is appended to `.testlog/history.jsonl`:
+
+```bash
+testlog run --save-history -- python -m pytest
+testlog analyze reports/junit.xml --save-history
+```
+
+Then, without passing any files:
+
+```bash
+testlog flaky              # tests that passed and failed across the last 20 saved runs
+testlog history            # the last 10 runs and the slowest tests on average
+```
+
+```text
+Last 3 runs:
+  when (UTC)                tests passed failed    rate  source
+  2026-11-28T09:12:40+00:00    42     42      0  100.0%  python -m pytest
+  2026-11-29T09:10:05+00:00    42     41      1   97.6%  python -m pytest
+  2026-11-30T09:11:51+00:00    43     43      0  100.0%  python -m pytest
+
+Slowest tests on average (top 2):
+     4.210s avg     5.020s max    3 runs  tests/test_export.py::test_large_report
+     1.870s avg     2.400s max    3 runs  tests/test_api.py::test_login
+```
+
+The history is plain JSON Lines: one line per run with its time (UTC), source, summary and every test's status and duration. It is safe to append to, easy to inspect, and damaged lines are skipped. Use `--history-file` or the `TESTLOG_HISTORY` variable to keep it elsewhere, for example in a CI cache.
 
 ### Use it in GitHub Actions
 
@@ -184,6 +218,7 @@ testlog/
   junit_parser.py   JUnit XML
   loader.py         input detection and directory handling
   compare.py        run comparison and flaky detection
+  history.py        saved run history (JSON Lines)
   reports.py        text, JSON, CSV, Markdown and HTML output
   runner.py         runs commands and stores their output
 main.py             runs the CLI from a source checkout
