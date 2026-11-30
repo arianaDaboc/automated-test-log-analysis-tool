@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from analyzer import analyze_log, compare_results
+from testlog import analyze_log, compare_results
 
 
 class AnalyzerSmokeTests(unittest.TestCase):

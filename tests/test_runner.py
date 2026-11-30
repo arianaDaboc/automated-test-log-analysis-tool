@@ -1,6 +1,6 @@
 import sys
 
-from runner import run_command
+from testlog import run_command
 
 
 def test_runner_parses_verbose_pytest_output(tmp_path):

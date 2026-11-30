@@ -1,0 +1,47 @@
+============================= test session starts ==============================
+collecting ... collected 8 items
+
+test_x.py::test_ok PASSED                                 [ 12%]
+test_x.py::test_skip SKIPPED (unconditional skip)         [ 25%]
+test_x.py::test_err ERROR                                 [ 37%]
+test_x.py::test_p[a b] FAILED                             [ 50%]
+test_x.py::test_xf XFAIL                                  [ 62%]
+test_x.py::test_td PASSED                                 [ 75%]
+test_x.py::test_td ERROR                                  [ 75%]
+test_x.py::test_skipif SKIPPED (no db)                    [ 87%]
+test_x.py::test_xp XPASS                                  [100%]
+
+==================================== ERRORS ====================================
+__________________________ ERROR at setup of test_err __________________________
+
+    @pytest.fixture
+>   def boom(): raise RuntimeError("setup")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   RuntimeError: setup
+
+/tmp/t/test_x.py:6: RuntimeError
+_________________________ ERROR at teardown of test_td _________________________
+
+    @pytest.fixture
+    def bad_td():
+        yield
+>       raise RuntimeError("td")
+E       RuntimeError: td
+
+/tmp/t/test_x.py:15: RuntimeError
+=================================== FAILURES ===================================
+_________________________________ test_p[a b] __________________________________
+
+v = 'a b'
+
+    @pytest.mark.parametrize("v",["a b"])
+>   def test_p(v): assert False
+                   ^^^^^^^^^^^^
+E   assert False
+
+/tmp/t/test_x.py:9: AssertionError
+=========================== short test summary info ============================
+FAILED test_x.py::test_p[a b] - assert False
+ERROR test_x.py::test_err - RuntimeError: setup
+ERROR test_x.py::test_td - RuntimeError: td
+==== 1 failed, 2 passed, 2 skipped, 1 xfailed, 1 xpassed, 2 errors in 0.04s ====

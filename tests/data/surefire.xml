@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.CartTest" tests="3" failures="1" errors="0" skipped="1" time="0.42">
+  <testcase name="addsItem" classname="com.example.CartTest" time="0.120"/>
+  <testcase name="appliesDiscount" classname="com.example.CartTest" time="0.250">
+    <failure message="expected: &lt;90&gt; but was: &lt;100&gt;" type="org.opentest4j.AssertionFailedError">stack trace</failure>
+  </testcase>
+  <testcase name="checksOut" classname="com.example.CartTest" time="0.050">
+    <flakyFailure message="timeout" type="java.net.SocketTimeoutException"/>
+  </testcase>
+  <testcase name="legacyFlow" classname="com.example.CartTest" time="0">
+    <skipped/>
+  </testcase>
+</testsuite>
