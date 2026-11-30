@@ -1,106 +1,180 @@
-"""Run a command, preserve its output, and analyze pytest-style results."""
+"""Run a command, keep its output and turn it into test results."""
 
 from __future__ import annotations
 
 import json
-import re
+import os
 import subprocess
 import time
+import xml.etree.ElementTree as ET
 from datetime import datetime
 from pathlib import Path
+from typing import NamedTuple
 
-from analyzer import AnalysisResult, analyze_log, write_reports
+from .junit_parser import analyze_junit
+from .models import ERROR, FAILED, FAILING, PASSED, SKIPPED, XFAIL, AnalysisResult, TestResult
+from .pytest_parser import parse_pytest_text
+from .reports import write_reports
 
-PYTEST_ITEM = re.compile(r"^\s*(?P<nodeid>\S+::\S+)\s+(?P<status>PASSED|FAILED|SKIPPED)(?:\s+\[[^\]]+\])?\s*$")
-PYTEST_FAILURE = re.compile(r"^\s*FAILED\s+(?P<nodeid>\S+?)(?:\s+-\s+(?P<reason>.*))?\s*$")
+JUNIT_FILE = "junit.xml"
+LOG_FILE = "test_run.log"
+OUTPUT_FILE = "command_output.txt"
+
+
+class RunOutcome(NamedTuple):
+    result: AnalysisResult
+    exit_code: int
+    elapsed: float
+    log_path: Path
 
 
 def _timestamp() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
-def _safe_name(name: str) -> str:
-    return re.sub(r"\s+", "_", name)
+def is_pytest_command(command: list[str]) -> bool:
+    names = [Path(part).name for part in command]
+    return (
+        "pytest" in names
+        or "py.test" in names
+        or any(names[i] == "-m" and names[i + 1] == "pytest" for i in range(len(names) - 1))
+    )
 
 
-def run_command(command: list[str], output_dir: Path) -> tuple[AnalysisResult, int, float, Path]:
-    """Execute a command and create a normalized, analyzable log.
+def with_junit_report(command: list[str], junit_path: Path) -> list[str]:
+    """Ask pytest for a JUnit XML report unless the command already writes one."""
+    already_set = any(part.startswith(("--junitxml", "--junit-xml")) for part in command)
+    if already_set or not is_pytest_command(command):
+        return command
+    return [*command, f"--junitxml={junit_path}"]
 
-    For ``pytest -v``, each displayed test case becomes a result. Other
-    commands are represented by one command-level pass/fail result.
+
+def _command_result(exit_code: int, raw_output: str, elapsed: float) -> AnalysisResult:
+    """One pass/fail result for commands that are not a recognised test runner."""
+    error = None
+    if exit_code != 0:
+        last_line = next((line.strip() for line in reversed(raw_output.splitlines()) if line.strip()), "")
+        error = last_line or f"Command exited with code {exit_code}"
+    status = PASSED if exit_code == 0 else FAILED
+    test = TestResult("TestCommand", status, elapsed, error)
+    return AnalysisResult(tests=[test], errors=int(exit_code != 0), warnings=0)
+
+
+def _normalised_log(result: AnalysisResult, timestamp: str) -> str:
+    """A human-readable log in the format `testlog analyze` understands."""
+    lines: list[str] = []
+    for test in result.tests:
+        name = "_".join(test.name.split())
+        if test.status == ERROR and "::" not in name:
+            lines.append(f"[{timestamp}] INFO {name} started")
+        level = "ERROR" if test.status in FAILING else "INFO"
+        lines.append(f"[{timestamp}] {level} {name} {test.status}")
+        if test.status in FAILING:
+            lines.append(f"[{timestamp}] ERROR {test.error or 'Test failed; see ' + OUTPUT_FILE}")
+    return "\n".join(lines) + "\n"
+
+
+def write_junit(result: AnalysisResult, path: Path) -> None:
+    """Write results as JUnit XML so any CI dashboard (and `testlog`) can read them."""
+    suite = ET.Element(
+        "testsuite",
+        name="testlog",
+        tests=str(result.total_tests),
+        failures=str(sum(t.status == FAILED for t in result.tests)),
+        errors=str(sum(t.status == ERROR for t in result.tests)),
+        skipped=str(result.skipped),
+    )
+    for test in result.tests:
+        case = ET.SubElement(suite, "testcase", name=test.name)
+        if test.duration is not None:
+            case.set("time", f"{test.duration:.3f}")
+        if test.status in (FAILED, ERROR):
+            ET.SubElement(case, test.status.lower(), message=test.error or "")
+        elif test.status in (SKIPPED, XFAIL):
+            child = ET.SubElement(case, "skipped", message=test.error or "")
+            if test.status == XFAIL:
+                child.set("type", "pytest.xfail")
+        if test.flaky:
+            ET.SubElement(case, "rerunFailure")
+    root = ET.Element("testsuites")
+    root.append(suite)
+    ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
+
+
+def run_command(command: list[str], output_dir: Path, timeout: float | None = None) -> RunOutcome:
+    """Execute a command and save its output, a normalised log and reports.
+
+    For pytest, a JUnit XML report is requested and parsed (durations and
+    failure messages included); otherwise verbose pytest console output is
+    parsed. Any other command becomes a single pass/fail result.
     """
     if not command:
-        raise ValueError("Provide a command after --, for example: python -m pytest -v")
+        raise ValueError("Provide a command after --, for example: python -m pytest")
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    junit_path = (output_dir / JUNIT_FILE).resolve()
+    if junit_path.exists():
+        junit_path.unlink()
+    actual_command = with_junit_report(command, junit_path)
+
     started_at = _timestamp()
     start_clock = time.perf_counter()
-    completed = subprocess.run(
-        command,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
+    try:
+        completed = subprocess.run(
+            actual_command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+            timeout=timeout,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+        )
+        exit_code, raw_output = completed.returncode, completed.stdout or ""
+    except subprocess.TimeoutExpired as expired:
+        partial = expired.stdout or ""
+        raw_output = (partial.decode("utf-8", "replace") if isinstance(partial, bytes) else partial) + (
+            f"\nCommand timed out after {timeout}s\n"
+        )
+        exit_code = 124
     elapsed = round(time.perf_counter() - start_clock, 3)
     finished_at = _timestamp()
-    raw_output = completed.stdout or ""
 
-    output_path = output_dir / "command_output.txt"
+    output_path = output_dir / OUTPUT_FILE
     output_path.write_text(raw_output, encoding="utf-8")
 
-    failures: dict[str, str] = {}
-    for line in raw_output.splitlines():
-        failure = PYTEST_FAILURE.match(line)
-        if failure:
-            failures[failure.group("nodeid")] = failure.group("reason") or "Test failed; see command_output.txt"
+    result = analyze_junit(junit_path) if junit_path.is_file() else None
+    from_pytest_junit = result is not None and bool(result.tests)
+    if result is None or not result.tests:
+        result = parse_pytest_text(raw_output, OUTPUT_FILE)
+        result.notes.clear()
+    if not result.tests or (exit_code != 0 and not result.failed_tests):
+        # Nothing parsed, or the command failed without a failing test (e.g. a
+        # collection error): record the command itself so the failure shows.
+        result = AnalysisResult.merge([result, _command_result(exit_code, raw_output, elapsed)])
+        from_pytest_junit = False
+    if not from_pytest_junit:
+        write_junit(result, junit_path)
 
-    items: list[tuple[str, str]] = []
-    for line in raw_output.splitlines():
-        item = PYTEST_ITEM.match(line)
-        if item:
-            items.append((item.group("nodeid"), item.group("status")))
-
-    log_lines: list[str] = []
-    if items:
-        for nodeid, status in items:
-            if status == "SKIPPED":
-                log_lines.append(f"[{finished_at}] WARNING {nodeid} SKIPPED")
-                continue
-            name = _safe_name(nodeid)
-            log_lines.append(f"[{started_at}] INFO {name} {status}")
-            if status == "FAILED":
-                reason = failures.get(nodeid, "Test failed; see command_output.txt")
-                log_lines.append(f"[{finished_at}] ERROR {reason}")
-
-    if not items or (completed.returncode != 0 and not any(status == "FAILED" for _, status in items)):
-        status = "PASSED" if completed.returncode == 0 else "FAILED"
-        log_lines.append(f"[{started_at}] INFO TestCommand started")
-        log_lines.append(f"[{finished_at}] INFO TestCommand {status}")
-        if completed.returncode != 0:
-            last_line = next((line.strip() for line in reversed(raw_output.splitlines()) if line.strip()), "")
-            reason = last_line or f"Command exited with code {completed.returncode}"
-            log_lines.append(f"[{finished_at}] ERROR {reason}")
-
-    log_path = output_dir / "test_run.log"
-    log_path.write_text("\n".join(log_lines) + "\n", encoding="utf-8")
-    result = analyze_log(log_path)
+    log_path = output_dir / LOG_FILE
+    log_path.write_text(_normalised_log(result, finished_at), encoding="utf-8")
     write_reports(result, output_dir)
 
-    metadata_path = output_dir / "run.json"
-    metadata_path.write_text(
+    (output_dir / "run.json").write_text(
         json.dumps(
             {
-                "command": command,
-                "exit_code": completed.returncode,
+                "command": actual_command,
+                "exit_code": exit_code,
+                "started_at": started_at,
                 "duration_seconds": elapsed,
-                "log_file": log_path.name,
-                "raw_output_file": output_path.name,
+                "log_file": LOG_FILE,
+                "raw_output_file": OUTPUT_FILE,
+                "junit_file": JUNIT_FILE,
+                "source_file": JUNIT_FILE,
             },
             indent=2,
         ),
         encoding="utf-8",
     )
-    return result, completed.returncode, elapsed, log_path
+    return RunOutcome(result, exit_code, elapsed, log_path)

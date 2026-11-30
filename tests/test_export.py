@@ -1,7 +1,7 @@
 import csv
 import json
 
-from analyzer import analyze_log, write_reports
+from testlog import analyze_log, write_reports
 
 
 def test_writes_json_summary_and_csv_results(tmp_path):

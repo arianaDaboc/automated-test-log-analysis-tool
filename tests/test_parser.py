@@ -1,4 +1,5 @@
-from analyzer import TestResult as ParsedTestResult, analyze_log
+from testlog import TestResult as ParsedTestResult
+from testlog import analyze_log
 
 
 def test_extracts_test_result_duration_and_failure_reason(tmp_path):
@@ -24,4 +25,3 @@ def test_ignores_malformed_lines_and_handles_missing_test_start(tmp_path):
 
     assert result.total_tests == 1
     assert result.tests[0].duration is None
-

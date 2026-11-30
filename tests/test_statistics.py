@@ -1,4 +1,4 @@
-from analyzer import analyze_log
+from testlog import analyze_log
 
 
 def test_calculates_counts_and_success_rate(tmp_path):
