@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="300" viewBox="0 0 880 300" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif">
+  <title>Watch the testlog demo video</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#121318"/>
+      <stop offset="1" stop-color="#1E1A12"/>
+    </linearGradient>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1" fill="#FFB547" fill-opacity="0.025"/>
+    </pattern>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFB547" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FFB547" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="termclip"><rect x="488" y="24" width="368" height="252" rx="12"/></clipPath>
+  </defs>
+
+  <rect width="880" height="300" rx="18" fill="url(#bg)"/>
+
+  <!-- left: identity -->
+  <g transform="translate(48 46)">
+    <rect width="44" height="44" rx="10" fill="#1F2028" stroke="#FFB547" stroke-opacity="0.45"/>
+    <path d="M11 15 L19 22 L11 29" fill="none" stroke="#FFB547" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M22 30 L26 34 L34 24" fill="none" stroke="#3DDC84" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="58" y="31" font-size="28" font-family="Consolas, Menlo, monospace" fill="#ffffff" letter-spacing="-0.5"><tspan font-weight="700">test</tspan><tspan fill="#FFB547" font-weight="400">log</tspan><tspan fill="#FFB547" font-weight="400" opacity="0.8">_</tspan></text>
+  </g>
+  <text x="48" y="124" font-size="11" font-weight="600" fill="#FFB547" letter-spacing="2">TEST RUN &amp; LOG ANALYSIS CLI</text>
+  <text x="48" y="162" font-size="31" font-weight="700" fill="#ffffff" letter-spacing="-0.5">Know why a test failed,</text>
+  <text x="48" y="198" font-size="31" font-weight="700" fill="#ffffff" letter-spacing="-0.5">not just that it did.</text>
+  <text x="48" y="226" font-size="14" fill="#A39C8E">Run, report, compare runs and catch flaky tests</text>
+  <g font-size="12" font-weight="600" fill="#F3E6CC" font-family="Consolas, Menlo, monospace">
+    <rect x="48" y="244" width="98" height="24" rx="6" fill="#23211C" stroke="#FFB547" stroke-opacity="0.28"/><text x="97" y="260" text-anchor="middle">Python 3.10+</text>
+    <rect x="152" y="244" width="62" height="24" rx="6" fill="#23211C" stroke="#FFB547" stroke-opacity="0.28"/><text x="183" y="260" text-anchor="middle">pytest</text>
+    <rect x="220" y="244" width="80" height="24" rx="6" fill="#23211C" stroke="#FFB547" stroke-opacity="0.28"/><text x="260" y="260" text-anchor="middle">JUnit XML</text>
+    <rect x="306" y="244" width="90" height="24" rx="6" fill="#23211C" stroke="#FFB547" stroke-opacity="0.28"/><text x="351" y="260" text-anchor="middle">HTML · JSON</text>
+    <rect x="402" y="244" width="36" height="24" rx="6" fill="#23211C" stroke="#FFB547" stroke-opacity="0.28"/><text x="420" y="260" text-anchor="middle">CI</text>
+  </g>
+
+  <!-- right: terminal -->
+  <rect x="488" y="24" width="368" height="252" rx="12" fill="#0C0D11" stroke="#FFB547" stroke-opacity="0.2"/>
+  <g clip-path="url(#termclip)">
+    <rect x="488" y="24" width="368" height="252" fill="url(#scan)"/>
+    <rect x="488" y="24" width="368" height="30" fill="#17181E"/>
+    <circle cx="507" cy="39" r="5" fill="#FF5F57"/>
+    <circle cx="524" cy="39" r="5" fill="#FEBC2E"/>
+    <circle cx="541" cy="39" r="5" fill="#28C840"/>
+    <text x="672" y="43" font-size="11" fill="#6E6A62" text-anchor="middle" font-family="Consolas, Menlo, monospace">~/shop — testlog</text>
+
+    <g font-family="Consolas, Menlo, monospace" font-size="12">
+      <text x="504" y="76" fill="#E8E4DC"><tspan fill="#FFB547">$</tspan> testlog run -- pytest tests</text>
+      <text x="504" y="100" fill="#3DDC84">PASSED <tspan fill="#C9C4BA">test_login</tspan></text>
+      <text x="840" y="100" fill="#6E6A62" text-anchor="end">0.12s</text>
+      <text x="504" y="118" fill="#3DDC84">PASSED <tspan fill="#C9C4BA">test_cart_discount</tspan></text>
+      <text x="840" y="118" fill="#6E6A62" text-anchor="end">0.31s</text>
+      <text x="504" y="136" fill="#FF6B6B">FAILED <tspan fill="#C9C4BA">test_checkout</tspan></text>
+      <text x="840" y="136" fill="#6E6A62" text-anchor="end">5.00s</text>
+      <text x="522" y="152" fill="#FF6B6B" fill-opacity="0.75" font-size="11">└ TimeoutError: payment service</text>
+      <text x="504" y="172" fill="#FFB547">FLAKY  <tspan fill="#C9C4BA">test_large_file</tspan></text>
+      <text x="840" y="172" fill="#6E6A62" text-anchor="end">P F P</text>
+      <text x="504" y="200" fill="#6E6A62">Success rate</text>
+      <text x="840" y="200" fill="#E8E4DC" text-anchor="end" font-weight="700">75.0%</text>
+    </g>
+    <rect x="504" y="210" width="336" height="6" rx="3" fill="#23211C"/>
+    <rect x="504" y="210" width="252" height="6" rx="3" fill="#3DDC84"/>
+    <rect x="756" y="210" width="84" height="6" rx="3" fill="#FF6B6B"/>
+
+    <!-- dim the terminal under the play button -->
+    <circle cx="672" cy="132" r="90" fill="url(#glow)"/>
+  </g>
+
+  <!-- play button -->
+  <g transform="translate(672 132)">
+    <circle r="58" fill="#0C0D11" fill-opacity="0.82"/>
+    <circle r="40" fill="#F5A524"/>
+    <circle r="40" fill="none" stroke="#FFB547" stroke-opacity="0.35" stroke-width="9"/>
+    <path d="M-11 -19 L-11 19 L21 0 Z" fill="#121318"/>
+  </g>
+  <text x="672" y="256" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">Watch the demo <tspan font-weight="400" fill="#A39C8E" font-size="13">· 70 s · plays in browser</tspan></text>
+</svg>
